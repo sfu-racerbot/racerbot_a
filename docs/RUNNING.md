@@ -60,16 +60,16 @@ ros2 launch reactive reactive_launch.py use_fallback_follow_method:=true
 
 Runs SLAM Toolbox to build a map of the environment using LiDAR data.
 
-```
-ros2 launch slam_toolbox online_async_launch.py params_file:=$HOME/racerbot-ws/src/f1tenth_system/f1tenth_stack/config/f1tenth_online_async.yaml
+```bash
+ros2 launch slam_toolbox online_async_launch.py params_file:=~/racerbot-ws/src/racerbot_a/config/f1tenth_online_async.yaml
 ```
 
-Saves the generated SLAM map to /racerbot_ws/racerbot_a/maps/track_slam.
+Saves the generated SLAM map to `~/racerbot_ws/racerbot_a/maps/<track name>`.
 
 ```bash
 ros2 run nav2_map_server map_saver_cli \
   -t /slam_map \
-  -f /racerbot_ws/racerbot_a/maps/track_slam \
+  -f ~/racerbot-ws/src/racerbot_a/maps/<track name> \
   --ros-args -p map_subscribe_transient_local:=true
 ```
 
@@ -87,15 +87,6 @@ Uses a particle filter to estimate the car's position within the map.
 ros2 launch particle_filter localize_launch.py
 ```
 
-Save a new SLAM map
-
-```
-ros2 run nav2_map_server map_saver_cli \
-  -t /slam_map \
-  -f ~/racerbot-ws/src/racerbot_a/maps/<track name> \
-  --ros-args -p map_subscribe_transient_local:=true
-```
-
 This setup assumes that the map being used (.yaml and .png/.pgm files) are both in racerbot_a/maps. Otherwise, move these files.
 
 Check where the map is saved:
@@ -110,7 +101,7 @@ Move files to the correct folder, moving both the .yaml and .png/.pgm files.
 mv ~/path/to/map/<map name>.yaml ~/path/to/map/<map name>.pgm ~racerbot-ws/src/racerbot_a/maps/
 ```
 
-Generate waypoints for the `track_slam` map, run from the `racerbot_a` directory.
+Generate waypoints for the `track_slam` map, run from the `racerbot_a` directory:
 
 For First-time setup in the [Raceline Optimizer README](../tools/raceline_optimizer/README.md) first to create the virtual environment and clone repositories.
 
@@ -155,7 +146,7 @@ Uses the Pure Pursuit algorithm to follow the centreline on the map using the ge
 ros2 launch pure_pursuit_a pure_pursuit_a_launch.py track:=<map name>_generated
 ```
 
-Run Pure Pursuit on the optimized racing line for the track_slam map. Test at low speed first.
+Run Pure Pursuit on the optimized racing line for the track_slam map.
 
 ```
 ros2 launch pure_pursuit_a pure_pursuit_a_launch.py track:=<track name>_Optimized/<track name>optimized
