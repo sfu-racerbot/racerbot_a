@@ -60,8 +60,8 @@ ros2 launch reactive reactive_launch.py use_fallback_follow_method:=true
 
 Runs SLAM Toolbox to build a map of the environment using LiDAR data.
 
-```
-ros2 launch slam_toolbox online_async_launch.py params_file:=$HOME/racerbot-ws/src/f1tenth_system/f1tenth_stack/config/f1tenth_online_async.yaml
+```bash
+ros2 launch slam_toolbox online_async_launch.py params_file:=~/racerbot-ws/src/racerbot_a/config/f1tenth_online_async.yaml
 ```
 
 Saves the generated SLAM map to `~/racerbot_ws/racerbot_a/maps/<track name>`.
