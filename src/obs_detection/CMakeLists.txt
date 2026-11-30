@@ -18,6 +18,10 @@ target_include_directories(obs_detection PRIVATE include)
 ament_target_dependencies(obs_detection rclcpp sensor_msgs std_msgs geometry_msgs ackermann_msgs)
 install(TARGETS obs_detection DESTINATION lib/${PROJECT_NAME})
 
+add_executable(obs_tester src/obs_tester.cpp)
+ament_target_dependencies(obs_tester rclcpp sensor_msgs)
+install(TARGETS obs_tester DESTINATION lib/${PROJECT_NAME})
+
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights

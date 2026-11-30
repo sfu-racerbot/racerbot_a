@@ -21,7 +21,12 @@ def generate_launch_description():
         (
             "car_width_extended",
             "0.55",
-            "Effective vehicle width used when searching for obstacles (m).",
+            "Effective vehicle width used when acquiring obstacles (m).",
+        ),
+        (
+            "tracking_width",
+            "0.95",
+            "Lateral corridor width used while tracking an already-acquired obstacle (m).",
         ),
         (
             "fov_half_angle_deg",
@@ -36,7 +41,7 @@ def generate_launch_description():
         ("obstacle_max_width", "0.8", "Maximum lateral obstacle width allowed (m)."),
         (
             "obstacle_hold_frames",
-            "8",
+            "25",
             "Frames the obstacle state (and FTG fallback) is held after last detection.",
         ),
         # follow-the-gap fallback

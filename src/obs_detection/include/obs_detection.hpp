@@ -65,17 +65,18 @@ private:
     std::vector<float> preprocess_lidar(ConstScanMessagePtr scan_msg);
     std_msgs::msg::Bool detectObstacleAhead(ConstScanMessagePtr scan_msg, const std::vector<float> &processed_ranges);
 
-    std::optional<Candidate> find_closest_candidate(ConstScanMessagePtr scan_msg, const std::vector<float> &processed_ranges);
+    std::optional<Candidate> find_closest_candidate(ConstScanMessagePtr scan_msg,
+                                                    const std::vector<float> &processed_ranges,
+                                                    double lateral_width);
     std::optional<Edges> find_obstacle_edges(ConstScanMessagePtr scan_msg, const std::vector<float> &processed_ranges, Candidate candidate);
     bool is_obstacle(ConstScanMessagePtr scan_msg, const std::vector<float> &processed_ranges, Edges edges);
 
-    // This uses hysterisis for determining whether or not there's still an obstacle
-    bool update_obstacle_state(bool detected, const Candidate &candidate);
+    // hysteresis + close-range obstacle tracking
+    bool update_obstacle_state(bool detected, const std::optional<Candidate> &candidate);
     float range_at(int i, const std::vector<float> &processed_ranges);
     double angle_at(int i, ConstScanMessagePtr scan_msg);
 
-    // Follow-the-gap fallback
-    // Only runs (and only publishes to the drive topic) while an obstacle is held.
+    // follow-the-gap fallback
     ackermann_msgs::msg::AckermannDriveStamped ftg_compute_drive(ConstScanMessagePtr scan_msg);
     std::vector<float> ftg_preprocess(ConstScanMessagePtr scan_msg);
     void ftg_draw_safety_bubble(ConstScanMessagePtr scan_msg, std::vector<float> &ranges);
@@ -88,16 +89,16 @@ private:
     rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr obstacle_pub_;
     rclcpp::Publisher<ackermann_msgs::msg::AckermannDriveStamped>::SharedPtr drive_pub_;
 
-    // member variables for thresholds
+    // detection thresholds
     double max_obstacle_distance_;
     double obstacle_edge_jump_;
     double car_width_extended_;
+    double tracking_width_ = 0.95;
     double obstacle_max_width_ = 0.8;
-    int obstacle_hold_frames_;
+    int obstacle_hold_frames_ = 25;
     int obstacle_hold_counter_ = 0;
-    double vector_difference_threshold = 0.1;
 
-    // member variables for LiDAR processing
+    // lidar processing
     double fov_half_angle_;
     double obstacle_min_target_angle_;
 
@@ -109,12 +110,12 @@ private:
     double car_width_;
     double minimum_gap_threshold_;
     double safety_bubble_scale_;
-    double prev_angle_adjuster_; // weight of previous steering angle when smoothing
-    double bubble_lookahead_;    // how far ahead an obj can be and get a bubble
-    double bubble_half_width_;   // how far either side of centreline an obj can be and get a bubble
+    double prev_angle_adjuster_;
+    double bubble_lookahead_;
+    double bubble_half_width_;
     double wheelbase_;
     double lookahead_max_;
-    double steering_deadzone_; // radians, steering below this is zeroed
+    double steering_deadzone_;
     double prev_angle_ = 0.0;
 
     // state variables
