@@ -94,6 +94,7 @@ private:
     double obstacle_edge_jump_;
     double car_width_extended_;
     double tracking_width_ = 0.95;
+    double fallback_switch_distance_ = 2.0;
     double obstacle_max_width_ = 0.8;
     int obstacle_hold_frames_ = 25;
     int obstacle_hold_counter_ = 0;
@@ -120,6 +121,7 @@ private:
 
     // state variables
     std::optional<Vector3> last_obstacle_position_;
+    double last_obstacle_range_ = std::numeric_limits<double>::infinity();
 };
 
 #endif

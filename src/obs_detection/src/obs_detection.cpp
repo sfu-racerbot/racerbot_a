@@ -9,6 +9,7 @@ ObsDetectionNode::ObsDetectionNode() : Node("obs_detection_node")
     this->declare_parameter("obstacle_edge_jump", 0.5);
     this->declare_parameter("car_width_extended", 0.55);
     this->declare_parameter("tracking_width", 0.95);
+    this->declare_parameter("fallback_switch_distance", 2.0);
     this->declare_parameter("fov_half_angle_deg", 135.0);
     this->declare_parameter("obstacle_min_target_angle_deg", 0.0);
     this->declare_parameter("obstacle_max_width", 0.8);
@@ -33,6 +34,7 @@ ObsDetectionNode::ObsDetectionNode() : Node("obs_detection_node")
     obstacle_edge_jump_ = this->get_parameter("obstacle_edge_jump").as_double();
     car_width_extended_ = this->get_parameter("car_width_extended").as_double();
     tracking_width_ = this->get_parameter("tracking_width").as_double();
+    fallback_switch_distance_ = this->get_parameter("fallback_switch_distance").as_double();
     obstacle_max_width_ = this->get_parameter("obstacle_max_width").as_double();
     fov_half_angle_ = this->get_parameter("fov_half_angle_deg").as_double() * M_PI / 180.0;
     obstacle_min_target_angle_ = this->get_parameter("obstacle_min_target_angle_deg").as_double() * M_PI / 180.0;
@@ -93,11 +95,14 @@ void ObsDetectionNode::lidar_callback(ConstScanMessagePtr scan_msg)
         return;
 
     std::vector<float> processed_ranges = preprocess_lidar(scan_msg);
-    auto message = detectObstacleAhead(scan_msg, processed_ranges);
+    auto detected_msg = detectObstacleAhead(scan_msg, processed_ranges);
 
-    obstacle_pub_->publish(message);
+    // switch to fallback only if obstacle is YES and <= fallback_switch_distance_ (1.2m) away
+    std_msgs::msg::Bool switch_msg;
+    switch_msg.data = detected_msg.data && (last_obstacle_range_ <= fallback_switch_distance_);
+    obstacle_pub_->publish(switch_msg);
 
-    if (message.data)
+    if (switch_msg.data)
     {
         drive_pub_->publish(ftg_compute_drive(scan_msg));
     }
@@ -112,7 +117,6 @@ std_msgs::msg::Bool ObsDetectionNode::detectObstacleAhead(ConstScanMessagePtr sc
 {
     std_msgs::msg::Bool msg;
 
-    // widen lateral corridor once an obstacle is already acquired so steering around it doesn't lose it
     const double active_width = (obstacle_hold_counter_ > 0) ? tracking_width_ : car_width_extended_;
     auto candidate = find_closest_candidate(scan_msg, processed_ranges, active_width);
 
@@ -122,7 +126,6 @@ std_msgs::msg::Bool ObsDetectionNode::detectObstacleAhead(ConstScanMessagePtr sc
         return msg;
     }
 
-    // keep tracking confirmed close-range obstacle without needing both far-side edge jumps
     if (last_obstacle_position_.has_value())
     {
         double cx = candidate->range * std::cos(candidate->angle);
@@ -246,10 +249,10 @@ bool ObsDetectionNode::update_obstacle_state(bool detected, const std::optional<
             candidate->range * std::sin(candidate->angle),
             0.0};
 
-        // keep active until obstacle clears behind the lidar
         if (current_pos.x > -0.25)
         {
             last_obstacle_position_ = current_pos;
+            last_obstacle_range_ = candidate->range;
             obstacle_hold_counter_ = obstacle_hold_frames_;
         }
     }
@@ -259,18 +262,23 @@ bool ObsDetectionNode::update_obstacle_state(bool detected, const std::optional<
         if (obstacle_hold_counter_ == 0)
         {
             last_obstacle_position_ = std::nullopt;
+            last_obstacle_range_ = std::numeric_limits<double>::infinity();
         }
+    }
+    else
+    {
+        last_obstacle_range_ = std::numeric_limits<double>::infinity();
     }
 
     bool current_state = (obstacle_hold_counter_ > 0);
 
     if (!prev_state && current_state)
     {
-        RCLCPP_WARN(this->get_logger(), "Obstacle detected ahead! Follow-the-gap fallback engaged.");
+        RCLCPP_WARN(this->get_logger(), "Obstacle detected ahead (dist: %.2f m).", last_obstacle_range_);
     }
     else if (prev_state && !current_state)
     {
-        RCLCPP_INFO(this->get_logger(), "Obstacle cleared. Follow-the-gap fallback released.");
+        RCLCPP_INFO(this->get_logger(), "Obstacle cleared.");
     }
 
     return current_state;

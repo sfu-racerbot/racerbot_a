@@ -29,6 +29,11 @@ def generate_launch_description():
             "Lateral corridor width used while tracking an already-acquired obstacle (m).",
         ),
         (
+            "fallback_switch_distance",
+            "2.0",
+            "Distance threshold (m) at or below which obstacle YES switches to fallback.",
+        ),
+        (
             "fov_half_angle_deg",
             "135.0",
             "Half of the LiDAR field of view used by the detector (deg).",
